@@ -53,6 +53,14 @@ The dashboard displays:
 - Average running pace.
 - Recent training activities.
 - Weekly training statistics.
+- All-time strength training volume.
+
+Recent training activities include both running and strength training sessions.
+They are sorted newest first.
+
+Weekly training frequency includes both running and strength training sessions.
+The strength volume card displays the all-time sum of volume for weighted
+exercises.
 
 
 ### 5.2 Running Manager
@@ -87,18 +95,39 @@ The application automatically calculates the average running pace.
 
 Users can:
 
-- Create a strength training session.
-- View training sessions.
-- Edit training sessions.
-- Delete training sessions.
-- Add exercises to a training session.
+- Create, view, edit and delete strength training sessions.
+- Add, edit and delete exercises within a strength training session.
+
+Each strength training session contains:
+
+- A unique, non-empty string session ID.
+- A valid ISO 8601 calendar date that is not in the future.
+- An array of exercises.
+- At least one exercise when the session is saved.
+
+Session IDs must be unique within the strength session collection. Duplicate
+session IDs invalidate the affected stored records.
 
 Each exercise contains:
 
-- Exercise name.
+- A unique, non-empty string exercise ID.
+- A non-empty exercise name.
 - Number of sets.
 - Number of repetitions per set.
 - Weight in kilograms.
+
+Exercise IDs must be unique within their respective session exercise
+collection. Duplicate exercise IDs invalidate the affected stored records.
+
+Sets must be an integer from 1 to 100.
+Repetitions must be an integer from 1 to 1000.
+Weight must be between 0 and 500 kg and support at most two decimal places.
+Weight 0 means a bodyweight exercise.
+Duplicate exercise names are allowed.
+
+Deleting a strength training session requires confirmation and removes the
+session and all nested exercises. Undo is out of scope.
+All exercise and session changes must persist in localStorage.
 
 ### 5.4 Performance Analytics
 
@@ -108,7 +137,7 @@ The application calculates and displays:
 - Average running pace.
 - Weekly running distance.
 - Number of training sessions per week.
-- Strength training volume.
+- All-time strength training volume.
 
 Charts are used to visualize training progress.
 
@@ -166,13 +195,20 @@ Both running and strength training sessions are included.
 
 ### Rule 4: Strength Training Volume
 
-For weighted exercises, the total volume is calculated using:
+For an exercise, volume is calculated using:
 
-volume = sets × repetitions × weight
+`exerciseVolume = sets × repetitions × weight`
 
-The result is expressed in kilograms.
+For a session, volume is the sum of all exercise volumes:
 
-Bodyweight exercises without an external weight are excluded from this calculation.
+`sessionVolume = sum(exerciseVolume for all weighted exercises in the session)`
+
+The dashboard strength volume is the all-time sum of session volume across all
+valid strength training sessions.
+
+Weight 0 means a bodyweight exercise, and bodyweight exercises are excluded
+from exercise, session and dashboard volume calculations.
+Volume is expressed in kilograms and displayed to exactly two decimal places.
 
 ## 7. Data Management
 
@@ -186,6 +222,38 @@ Requirements:
 - Invalid or corrupted stored data must not crash the application.
 
 
+### Stored Strength Training Values
+
+Strength training sessions and nested exercises must be validated completely
+before they are used in CRUD views or calculations.
+
+A valid strength session must contain:
+
+- A unique, non-empty string session ID.
+- A valid ISO 8601 calendar date that is not in the future.
+- An array containing at least one valid exercise.
+
+A valid exercise must contain:
+
+- A unique, non-empty string exercise ID.
+- A non-empty exercise name.
+- An integer set count from 1 to 100.
+- An integer repetition count from 1 to 1000.
+- A finite numeric weight from 0 to 500 kg with at most two decimal places.
+
+Malformed localStorage JSON must not crash the application. When the stored
+strength data contains partially corrupt sessions, validate the entire session
+and every nested exercise. If any exercise is invalid, discard the entire
+session; do not retain only part of that invalid session. Other valid sessions
+must remain intact.
+
+An exercise-less session is invalid and must not enter calculations.
+Duplicate session IDs invalidate the affected stored session records.
+Duplicate exercise IDs invalidate the affected stored session records.
+Invalid records must never enter exercise, session, dashboard or weekly
+calculations.
+
+
 ### Running Input Validation
 
 - Distance must be a finite number between 0.01 and 500.00.
@@ -195,6 +263,30 @@ Requirements:
 - Date must be a valid ISO 8601 calendar date.
 - Future dates are rejected.
 - Invalid values must produce a field-specific error message.
+- Invalid submissions must not be saved to localStorage.
+
+
+### Strength Input Validation
+
+- Exercise name is required and cannot be empty after trimming whitespace.
+- Sets must be a finite integer from 1 to 100.
+- Repetitions must be a finite integer from 1 to 1000.
+- Weight input is received as a string.
+- Trim leading and trailing whitespace before validating weight.
+- Accept only standard decimal notation with a dot.
+- Reject exponent notation, commas, signs, NaN and Infinity.
+- Reject leading decimal points and trailing decimal points.
+- Weight must be in the range 0.00 to 500.00 kg.
+- Weight supports at most two decimal places.
+- Weight 0 is bodyweight and is excluded from volume.
+- Duplicate exercise names are allowed.
+- Session IDs and exercise IDs must be non-empty strings.
+- Session IDs must be unique within the strength session collection.
+- Exercise IDs must be unique within their respective session exercise collection.
+- Duplicate IDs invalidate the affected stored records.
+- A strength session must contain at least one exercise.
+- Strength session dates must be valid ISO 8601 calendar dates and cannot be future dates.
+- Invalid values must produce field-specific error messages.
 - Invalid submissions must not be saved to localStorage.
 
 
@@ -288,6 +380,37 @@ Tests must cover:
 - Edge cases.
 
 Tests must be executable using a single documented command.
+
+
+### Strength Test Requirements
+
+Tests must independently verify:
+
+- Strength session validation, including unique session ID, ISO date and at
+  least one exercise.
+- Exercise validation for name, sets, repetitions and weight.
+- Sets boundaries: 1 and 100 are valid; 0, 101 and non-integer values are invalid.
+- Repetition boundaries: 1 and 1000 are valid; 0, 1001 and non-integer values
+  are invalid.
+- Weight boundaries: 0 and 500 are valid; negative values and values above 500
+  are invalid.
+- Weight precision: zero and two decimal places are valid; more than two
+  decimal places are invalid.
+- Exercise, session and all-time dashboard volume calculations.
+- Bodyweight exclusion for weight 0.
+- Duplicate exercise names.
+- Strength session and exercise CRUD behavior.
+- Session deletion confirmation and removal of nested exercises.
+- Persistence after refresh and invalid submissions not saved.
+- Malformed JSON, invalid session structures, invalid nested exercises and
+  partially corrupt stored data.
+- Preservation of valid stored records during partial-corruption recovery.
+- Invalid or duplicate session IDs and invalid or duplicate exercise IDs.
+- Discarding the entire session when any nested exercise is invalid while
+  preserving other valid sessions.
+- Rejection of future strength session dates.
+- Dashboard recent activities, newest-first sorting and weekly training
+  frequency across running and strength sessions.
 
 ## 12. Out of Scope
 
