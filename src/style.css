@@ -393,11 +393,19 @@ h2 {
   }
 
   .navigation {
+    display: flex;
     flex-direction: row;
     gap: 6px;
     overflow-x: auto;
     padding-bottom: 3px;
   }
+  .navigation {
+  scrollbar-width: none;
+}
+
+.navigation::-webkit-scrollbar {
+  display: none;
+}
 
   .nav-link {
     white-space: nowrap;
