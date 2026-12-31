@@ -1,5 +1,17 @@
 
 import './style.css'
+import { initializeSeedData } from './data/seed-data.js'
+
+// Initialize demo data on the first application launch.
+const now = new Date()
+
+const today = [
+  now.getFullYear(),
+  String(now.getMonth() + 1).padStart(2, '0'),
+  String(now.getDate()).padStart(2, '0')
+].join('-')
+
+initializeSeedData(today)
 
 const app = document.querySelector('#app')
 
