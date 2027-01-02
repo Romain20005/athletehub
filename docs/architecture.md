@@ -1,452 +1,268 @@
 # AthleteHub Architecture
 
-## Purpose
+## 1. Purpose
 
-AthleteHub is a browser-only single-page application built with HTML, CSS,
-Vanilla JavaScript ES modules, Vite, Chart.js, localStorage and Node.js tests.
-The architecture separates presentation, business rules and persistence while
-remaining small enough for a student project.
+AthleteHub is a browser-based single-page application built with HTML5, CSS3, Vanilla JavaScript ES modules, Vite, localStorage and Node.js tests.
 
-## Recommended folder structure
+The application focuses exclusively on running performance and training management.
+
+The architecture separates presentation, business logic and data persistence.
+
+## 2. Project Structure
 
 ```text
 athletehub/
-├── index.html
-├── package.json
-├── vite.config.js
-├── AGENTS.md
 ├── .github/
 │   └── skills/
-│       └── athletehub-development/
+│       └── running-session-manager/
 │           └── SKILL.md
+├── docs/
+│   ├── decisions/
+│   ├── specification.md
+│   └── architecture.md
+├── public/
 ├── src/
 │   ├── main.js
-│   ├── app.js
-│   ├── styles/
-│   │   ├── main.css
-│   │   ├── dashboard.css
-│   │   ├── running.css
-│   │   └── strength.css
+│   ├── style.css
+│   ├── assets/
 │   ├── ui/
-│   │   ├── navigation-ui.js
-│   │   ├── dashboard-ui.js
-│   │   ├── running-ui.js
-│   │   ├── strength-ui.js
-│   │   ├── records-ui.js
-│   │   └── form-errors.js
+│   │   └── running-page.js
 │   ├── domain/
 │   │   ├── running/
 │   │   │   ├── running-validation.js
 │   │   │   ├── running-calculations.js
 │   │   │   └── running-pace.js
-│   │   ├── strength/
-│   │   │   ├── strength-validation.js
-│   │   │   └── strength-calculations.js
-│   │   ├── records/
-│   │   │   └── records-validation.js
-│   │   ├── analytics/
-│   │   │   ├── dashboard-calculations.js
-│   │   │   ├── weekly-calculations.js
-│   │   │   └── recent-activities.js
-│   │   └── dates/
-│   │       └── date-validation.js
-│   ├── data/
-│   │   ├── storage.js
-│   │   ├── running-repository.js
-│   │   ├── strength-repository.js
-│   │   ├── records-repository.js
-│   │   └── seed-data.js
-│   ├── charts/
-│   │   ├── chart-manager.js
-│   │   └── chart-config.js
-│   └── utils/
-│       ├── decimal.js
-│       ├── bigint.js
-│       └── ids.js
+│   │   └── analytics/
+│   │       └── dashboard-statistics.js
+│   └── data/
+│       ├── storage.js
+│       ├── running-repository.js
+│       └── seed-data.js
 ├── tests/
 │   ├── running/
-│   ├── strength/
 │   ├── analytics/
-│   ├── persistence/
-│   └── dates/
-├── docs/
-│   ├── specification.md
-│   ├── architecture.md
-│   ├── worklog.md
-│   └── decisions/
-└── README.md
+│   └── persistence/
+├── index.html
+├── package.json
+├── vite.config.js
+├── README.md
+└── AGENTS.md
 ```
 
-## Required project documentation
+## 3. Module Responsibilities
 
-### AGENTS.md
-
-`AGENTS.md` describes repository-specific working instructions for coding
-agents and students using agent assistance. It should include project
-technology constraints, validation requirements, testing commands and the rule
-that application behavior must follow the specification.
-
-### Agent skill
-
-The `.github/skills/athletehub-development/SKILL.md` file provides a concise,
-project-specific skill for implementing or updating AthleteHub. It should
-direct agents to the specification, architecture, existing ADRs and test
-requirements before changing code.
-
-### Worklog
-
-`docs/worklog.md` is maintained by the student. It records work-package goals,
-completed tasks, test results, decisions and remaining issues. It should not
-be generated as an implementation replacement or used to change requirements.
-
-## Module responsibilities
-
-### Entry and application modules
+### 3.1 Application Entry Point
 
 #### `src/main.js`
 
-- Imports the application stylesheet and `src/app.js`.
-- Starts the application once.
-- Contains no business logic or persistence access.
+- Imports the application stylesheet.
+- Initializes seed data.
+- Loads running sessions.
+- Calculates dashboard statistics.
+- Renders dashboard information.
+- Coordinates navigation between the dashboard and running page.
 
-#### `src/app.js`
+### 3.2 UI Layer
 
-- Acts as the composition root.
-- Initializes storage, seed data and repositories.
-- Creates UI modules and registers application navigation.
-- Tracks the active application section.
-- Coordinates refreshes after running, strength or personal-record mutations.
-- Does not implement calculations or directly manipulate localStorage.
+#### `src/ui/running-page.js`
 
-### UI modules
+- Renders the running session management interface.
+- Provides a form to add running sessions.
+- Displays running sessions sorted by date.
+- Supports editing and deleting existing sessions.
+- Calculates and displays individual session pace.
+- Displays validation feedback to the user.
+- Supports cancelling an editing operation.
+- Communicates with the running repository.
+- Uses DOM APIs and textContent to display user-provided content safely.
 
-#### `src/ui/navigation-ui.js`
+#### `src/style.css`
 
-- Controls page or section navigation.
-- Updates active navigation and headings.
-- Calls application-level view changes.
+- Defines the Electric Athlete visual identity.
+- Provides responsive styling.
+- Styles dashboard components, forms and running session cards.
 
-#### `src/ui/dashboard-ui.js`
-
-- Renders dashboard cards, recent activities and empty states.
-- Consumes calculated data and chart data from domain modules.
-- Delegates chart lifecycle operations to `chart-manager.js`.
-
-#### `src/ui/running-ui.js`
-
-- Renders running forms and session lists.
-- Converts form input into strings.
-- Calls running validation and running repositories.
-- Shows field-specific validation errors with `textContent`.
-- Requests an application refresh after successful mutations.
-
-#### `src/ui/strength-ui.js`
-
-- Renders strength sessions and nested exercise editors.
-- Handles adding, editing and deleting exercises.
-- Requires confirmation before deleting a strength session.
-- Calls strength validation and the strength repository.
-- Does not calculate volume or access localStorage directly.
-
-#### `src/ui/records-ui.js`
-
-- Renders personal-record forms and records.
-- Calls personal-record validation and persistence operations.
-- Keeps record-specific display behavior out of domain modules.
-
-#### `src/ui/form-errors.js`
-
-- Provides shared field-error rendering and clearing behavior.
-- Keeps validation feedback consistent across forms.
-
-### Running domain modules
+### 3.3 Running Domain Modules
 
 #### `src/domain/running/running-validation.js`
 
-- Validates decimal input strings, ranges, precision and dates.
-- Converts valid distance and duration strings to scaled values.
-- Rejects invalid submissions before persistence.
+- Validates running session input.
+- Validates ISO 8601 date strings.
+- Prevents future running session dates.
+- Validates distance between 0.01 and 500.00 km.
+- Allows a maximum of two decimal places for distance.
+- Validates duration between 0.1 and 1440.0 minutes.
+- Allows a maximum of one decimal place for duration.
+- Converts valid distance values into integer hundredths.
+- Converts valid duration values into integer tenths.
+- Uses BigInt to preserve numerical precision.
+- Returns structured validation errors for invalid input.
 
 #### `src/domain/running/running-pace.js`
 
-- Stores duration as integer tenths of a minute.
-- Stores distance as integer hundredths of a kilometre.
-- Uses JavaScript `BigInt` for pace numerators, denominators, totals,
-  quotients, remainders and formatting.
-- Implements round-half-up with quotient and remainder.
-- Formats session and aggregate pace with variable-width minutes and
-  two-digit seconds.
+- Calculates running pace in seconds per kilometre.
+- Uses BigInt integer arithmetic for precision.
+- Implements round-half-up rounding.
+- Formats pace in MM:SS min/km notation.
+- Calculates individual running session pace.
+- Calculates distance-weighted average running pace.
+- Validates positive duration and distance values.
+- Handles positive pace values that round to zero seconds.
 
 #### `src/domain/running/running-calculations.js`
 
 - Calculates total running distance.
 - Calculates weekly running distance.
-- Provides pure functions independent of the DOM.
+- Uses Monday as the first day of the week.
+- Uses Sunday as the last day of the week.
+- Validates the supplied reference date.
+- Uses BigInt for precise distance aggregation.
+- Keeps calculation logic independent of the DOM.
 
-### Strength domain modules
+### 3.4 Analytics Module
 
-#### `src/domain/strength/strength-validation.js`
+#### `src/domain/analytics/dashboard-statistics.js`
 
-- Validates complete strength sessions and every nested exercise.
-- Enforces non-empty string IDs, unique IDs, dates, sets, repetitions and
-  weight rules.
-- Rejects duplicate session IDs and duplicate exercise IDs.
+- Calculates dashboard statistics from running sessions.
+- Determines the total number of running sessions.
+- Calculates total running distance.
+- Calculates total running duration.
+- Retrieves the most recent running sessions.
+- Supports a configurable limit for recent activities.
+- Uses BigInt for distance and duration aggregation.
+- Validates the input array and recent session limit.
 
-#### `src/domain/strength/strength-calculations.js`
+The current dashboard displays the running session count, total distance and recent activities.
 
-- Parses weight directly into integer hundredths of a kilogram.
-- Uses exact integer or `BigInt` arithmetic for exercise, session and
-  all-time volume.
-- Excludes weight-zero bodyweight exercises.
-- Formats final volume to exactly two decimal places.
-
-### Analytics domain modules
-
-#### `src/domain/analytics/dashboard-calculations.js`
-
-- Combines validated running and strength records into dashboard values.
-- Calculates all-time strength volume.
-- Calculates running totals and average pace.
-- Does not read localStorage or manipulate DOM elements.
-
-#### `src/domain/analytics/weekly-calculations.js`
-
-- Implements Monday-to-Sunday calendar weeks.
-- Counts both running and strength sessions.
-- Calculates weekly running distance.
-
-#### `src/domain/analytics/recent-activities.js`
-
-- Combines valid running and strength sessions.
-- Sorts them newest first.
-- Does not depend on UI components.
-
-### Date and utility modules
-
-#### `src/domain/dates/date-validation.js`
-
-- Validates exact ISO 8601 calendar dates and future-date rules.
-- Provides shared date parsing or comparison behavior for running and strength.
-
-#### `src/utils/decimal.js`
-
-- Parses validated decimal strings without lossy intermediate `Number`
-  arithmetic where the specification requires exact values.
-- Provides precision helpers.
-
-#### `src/utils/bigint.js`
-
-- Contains shared `BigInt` formatting and quotient/remainder helpers.
-- Keeps implementation details out of individual UI modules.
-
-#### `src/utils/ids.js`
-
-- Creates unique IDs for new sessions and exercises.
-- Does not own duplicate-ID validation or persistence.
-
-### Persistence modules
+### 3.5 Persistence Layer
 
 #### `src/data/storage.js`
 
-`storage.js` is the only module that directly accesses `localStorage`.
-
-It should:
-
-- Read and write named storage keys.
-- Catch JSON parsing and storage exceptions.
-- Return an explicit missing, empty or corrupted result.
-- Never silently interpret corrupted data as an empty first-time state.
-- Centralize storage key names and initialization metadata.
-
-The following separate keys are recommended:
-
-- `athletehub.initialized`
-- `athletehub.running`
-- `athletehub.strength`
-- `athletehub.records`
-
-Separate keys allow partial recovery and keep each repository focused.
+- Handles localStorage access.
+- Provides functions to save, load and remove data.
+- Serializes BigInt values into JSON-compatible objects.
+- Restores BigInt values when loading stored data.
+- Returns fallback values when data is missing or JSON is invalid.
+- Validates storage keys before performing operations.
 
 #### `src/data/running-repository.js`
 
-- Calls `storage.js`.
-- Revalidates every stored running session.
-- Converts validated values to the running-domain scaled representations.
-- Excludes invalid running records.
-- Persists only valid running mutations.
-
-#### `src/data/strength-repository.js`
-
-- Calls `storage.js`.
-- Revalidates complete strength sessions and nested exercises.
-- Discards an entire session if any exercise or identifier is invalid.
-- Preserves other valid sessions during partial recovery.
-- Persists valid session and exercise mutations.
-
-#### `src/data/records-repository.js`
-
-- Calls `storage.js`.
-- Loads and persists personal records.
-- Validates stored records before returning them.
+- Provides running session CRUD operations.
+- Validates incoming running session data when adding or updating sessions.
+- Retrieves stored running sessions.
+- Updates existing running sessions by ID.
+- Deletes running sessions by ID.
+- Persists running data through the storage module.
 
 #### `src/data/seed-data.js`
 
-- Supplies example running and strength data.
-- Runs only during genuine first-time initialization.
-- Does not seed after corrupted or partially corrupted storage is detected.
+- Provides three example running sessions.
+- Generates demo session dates relative to the current date.
+- Initializes demo data only once.
+- Preserves existing user sessions.
+- Uses the running repository to validate and add demo sessions.
+- Stores an initialization flag to prevent duplicate seeding.
 
-## UI, domain and persistence separation
+## 4. Architecture Principles
 
-The application uses a one-way data flow:
+### Separation of Responsibilities
 
-```text
-UI -> validation -> repository -> storage
-                  |
-                  +-> domain calculation -> UI/dashboard
-```
+The application separates responsibilities into three main layers:
 
-Responsibilities are separated as follows:
+- UI layer: handles user interaction and rendering.
+- Domain layer: handles validation and business calculations.
+- Data layer: handles persistence and running session CRUD operations.
 
-- UI modules read form values, handle events and render results.
-- Domain modules enforce business rules and perform pure calculations.
-- Repositories validate stored and incoming data.
-- `storage.js` is the only localStorage access layer.
-- Domain modules never inspect DOM elements or call `localStorage`.
-- UI modules never implement pace, volume or weekly calculations.
+The UI must not directly access localStorage.
 
-## Dashboard data flow
+Business logic must not depend on DOM elements.
 
-1. `app.js` loads validated running, strength and record collections.
-2. The running and strength repositories exclude invalid records.
-3. `dashboard-calculations.js` obtains valid domain data.
-4. Running modules calculate totals and distance-weighted average pace.
-5. Strength modules calculate all-time volume.
-6. `weekly-calculations.js` counts both session types for the same Monday-to-
-   Sunday period.
-7. `recent-activities.js` combines both session types and sorts newest first.
-8. `dashboard-ui.js` renders cards and empty states.
-9. `chart-manager.js` receives prepared chart datasets and updates Chart.js
-   visualizations.
+Running calculations must be testable independently of the user interface.
 
-## localStorage architecture
-
-`storage.js` returns structured storage status rather than conflating missing
-and corrupt data.
-
-For each key, initialization distinguishes:
-
-- `missing`: no stored value exists.
-- `valid`: stored JSON exists and passes the repository schema.
-- `corrupt`: JSON cannot be parsed or a stored collection fails validation.
-- `storage-error`: browser storage access fails.
-
-Repositories report corrupted entries separately from valid entries so the
-application can recover safely.
-
-### Seed-data initialization
-
-Example data is created only when the application is genuinely opened for the
-first time.
-
-A dedicated `athletehub.initialized` marker is set only after first-time
-initialization is complete. Seed data is considered:
-
-1. When the initialized marker is absent.
-2. When every training and records key is also absent.
-3. Not when any existing application key is present but corrupt.
-4. Not when the initialized marker already exists.
-
-This prevents corrupted storage from being mistaken for missing data. If an
-application key is corrupt or malformed, initialization recovers valid
-records and leaves the corrupted key excluded from calculations. It does not
-automatically seed example data merely because valid training data is empty.
-
-Storage access failures must produce a clear empty-state or storage warning;
-they must not silently recreate seed data.
-
-## Strength integer-scaled calculations
-
-Running pace remains `BigInt`-based as specified.
-
-Strength weight values should use integer-scaled calculations to avoid
-floating-point errors:
-
-- Parse a validated weight decimal string directly into weight hundredths.
-- Store an internal weight of `125.50 kg` as `12550n` hundredths.
-- Calculate exercise volume as:
+### Data Flow
 
 ```text
-exerciseVolumeHundredths =
-sets * repetitions * weightHundredths
+User interaction
+       |
+       v
+Running UI
+       |
+       v
+Running Repository
+       |
+       v
+Validation and Business Logic
+       |
+       v
+Storage / localStorage
+       |
+       v
+Dashboard Statistics
+       |
+       v
+Dashboard UI
 ```
 
-- Sum session and dashboard volumes using the same integer scale.
-- Exclude weight-zero exercises.
-- Divide or format from the scaled integer result to exactly two decimal
-  places; do not use floating-point multiplication for volume calculation.
+## 5. Data Persistence
 
-This approach keeps weight precision exact, avoids JavaScript `Number`
-rounding surprises and makes volume tests independent of UI rendering.
+AthleteHub uses browser localStorage to preserve running session data between browser sessions.
 
-## Testing strategy
+Incoming running sessions are validated before they are added or updated.
 
-Business rules must be tested independently of the DOM using Node.js tests.
+The storage module handles JSON serialization and BigInt restoration.
 
-The test suite should cover:
+The application initializes example data only when appropriate and must not overwrite existing user sessions.
 
-- Running decimal normalization and boundaries.
-- Running individual and aggregate `BigInt` pace calculations.
-- Round-half-up, sub-second and minute-carry formatting.
-- Strength ID, date, sets, repetitions and weight validation.
-- Weight decimal parsing and integer-scaled volume.
-- Bodyweight exclusion.
-- Exercise and session volume aggregation.
-- All-time dashboard strength volume.
-- Weekly running distance and combined training frequency.
-- Recent activities sorting.
-- CRUD behavior through repositories with storage injected or mocked.
-- Persisted-data reload behavior.
-- Malformed JSON.
-- Invalid and duplicate IDs.
-- Discarding an invalid strength session while preserving valid sessions.
-- Empty datasets and corrupt-data behavior.
+## 6. Business Logic and Precision
 
-A pure domain function must not require a browser, DOM element or
-`localStorage` object to execute.
+Running calculations use integer-based arithmetic.
 
-## Chart.js integration
+Distance is represented internally as integer hundredths of kilometres.
 
-Chart.js should be imported from `src/charts/chart-manager.js`.
+Duration is represented internally as integer tenths of minutes.
 
-- `chart-config.js` defines chart labels, dataset names and visual options.
-- `chart-manager.js` creates, updates and destroys Chart.js instances.
-- Domain modules prepare validated chart datasets.
-- UI modules provide canvas elements and pass prepared values to the chart
-  manager.
-- Charts must have empty states when no relevant sessions exist.
-- Chart instances must be destroyed or reused before updates to prevent
-  duplicate canvas registrations.
+JavaScript BigInt is used for pace calculations, aggregation, rounding and formatting.
 
-Chart.js configuration must respect the Electric Athlete visual identity
-without affecting business-rule calculations.
+The application uses round-half-up for positive pace values.
 
-## Application initialization
+Individual running session paces must not be rounded before calculating overall average pace.
 
-Startup follows this sequence:
+## 7. Testing Strategy
 
-1. `src/main.js` loads styles and starts `src/app.js`.
-2. `app.js` initializes `storage.js`.
-3. Storage status is inspected for first-run and corruption conditions.
-4. Example data is seeded only under the first-run conditions described
-   above.
-5. Running, strength and personal-record repositories load and validate data.
-6. Invalid records are excluded using the repository-specific recovery rules.
-7. Navigation and feature UI modules are initialized.
-8. Dashboard domain calculations are run on valid data.
-9. Dashboard cards, recent activities and charts are rendered.
-10. Mutation handlers refresh the relevant repository and dashboard state.
+Business logic and data operations are tested independently using Node.js tests.
 
-This architecture keeps data access centralized, business rules independent of
-presentation and all analytics based on validated records. No application source
-files or existing specification and ADR requirements are modified by this
-architecture document.
+The test suite includes tests for:
+
+- Running input validation.
+- Distance and duration boundaries.
+- Individual running pace.
+- Pace formatting.
+- Overall average running pace.
+- Weekly running distance.
+- Dashboard statistics.
+- Running session CRUD operations.
+- localStorage persistence.
+- Seed data initialization.
+
+Tests are executed using:
+
+```bash
+npm test -- --run
+```
+
+## 8. Technology Stack
+
+- HTML5
+- CSS3
+- Vanilla JavaScript ES modules
+- Vite
+- Browser localStorage
+- Node.js
+- Vitest
+- Git and GitHub
+
+## 9. Scope
+
+AthleteHub focuses exclusively on running.
+
+Strength training management, gym workout tracking, personal records management, interactive performance charts and cloud synchronization are outside the current project scope

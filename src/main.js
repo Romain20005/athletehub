@@ -31,7 +31,7 @@ app.innerHTML = `
       <nav class="navigation">
         <a class="nav-link active" href="#dashboard">Dashboard</a>
         <a class="nav-link" href="#running">Running</a>
-        <a class="nav-link" href="#strength">Strength Training</a>
+
         <a class="nav-link" href="#records">Personal Records</a>
       </nav>
 
@@ -85,18 +85,6 @@ app.innerHTML = `
     <span class="stat-label">Distance</span>
     <strong id="running-total-distance">0.00 <small>km</small></strong>
     <span class="stat-description">Total distance</span>
-  </article>
-
-  <article class="stat-card">
-    <span class="stat-label">Strength sessions</span>
-    <strong>0</strong>
-    <span class="stat-description">Total sessions</span>
-  </article>
-
-  <article class="stat-card">
-    <span class="stat-label">Training volume</span>
-    <strong>0.00 <small>kg</small></strong>
-    <span class="stat-description">Total volume</span>
   </article>
 
 </section>

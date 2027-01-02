@@ -3,30 +3,26 @@
 
 ## 1. Project Overview
 
-AthleteHub is a web-based sports performance and training management platform designed for endurance athletes.
+AthleteHub is a browser-based running performance and training management platform designed for recreational and intermediate runners.
 
-The application allows users to manage their running sessions and strength workouts, monitor their training progress and analyze their performance through an interactive dashboard.
+The application allows users to manage their running sessions, monitor their training progress and analyze their performance through an interactive dashboard.
 
-The application runs entirely in the browser and stores user data locally.
+The application runs entirely in the browser and stores user data locally using localStorage.
 
 ## 2. Target Audience
 
-AthleteHub targets recreational and intermediate endurance athletes who combine running with strength training.
+AthleteHub targets recreational and intermediate runners who want to track their running activities and monitor their performance over time.
 
-The application supports two sports:
-
-- Running
-- Gym / Strength Training
+The application focuses exclusively on running.
 
 ## 3. Project Objectives
 
 The main objectives are:
 
 - Allow users to register and manage running sessions.
-- Allow users to register and manage strength workouts.
-- Provide an overview of training activities.
-- Calculate useful performance statistics.
-- Visualize training progress through charts.
+- Calculate useful running performance statistics.
+- Track total and weekly running distances.
+- Calculate individual and overall average running pace.
 - Store data between browser sessions.
 - Provide a responsive and accessible user interface.
 
@@ -42,6 +38,7 @@ Design characteristics:
 - Subtle animations and transitions.
 - Responsive layouts for desktop and mobile devices.
 
+
 ## 5. Functional Requirements
 
 ### 5.1 Dashboard
@@ -49,19 +46,10 @@ Design characteristics:
 The dashboard displays:
 
 - Total running distance.
-- Number of training sessions.
-- Average running pace.
-- Recent training activities.
-- Weekly training statistics.
-- All-time strength training volume.
+- Number of running sessions.
+- Recent running activities.
 
-Recent training activities include both running and strength training sessions.
-They are sorted newest first.
-
-Weekly training frequency includes both running and strength training sessions.
-The strength volume card displays the all-time sum of volume for weighted
-exercises.
-
+Recent running activities are sorted newest first.
 
 ### 5.2 Running Manager
 
@@ -70,7 +58,7 @@ Users can:
 - Add a running session.
 - View running session details.
 - Edit an existing running session.
-- Delete a running session after confirmation.
+- Delete a running session.
 
 Each running session contains:
 
@@ -86,71 +74,26 @@ Validation rules:
 - Duration must be between 0.1 and 1440.0 minutes.
 - Duration supports a maximum of one decimal place.
 - Future dates are not allowed.
-- All numeric values must be finite numbers.
+- Numeric input must follow the accepted decimal format.
 
-The application automatically calculates the average running pace.
+The application automatically calculates the pace of each running session.
 
+### 5.3 Running Calculations
 
-### 5.3 Strength Training Manager
-
-Users can:
-
-- Create, view, edit and delete strength training sessions.
-- Add, edit and delete exercises within a strength training session.
-
-Each strength training session contains:
-
-- A unique, non-empty string session ID.
-- A valid ISO 8601 calendar date that is not in the future.
-- An array of exercises.
-- At least one exercise when the session is saved.
-
-Session IDs must be unique within the strength session collection. Duplicate
-session IDs invalidate the affected stored records.
-
-Each exercise contains:
-
-- A unique, non-empty string exercise ID.
-- A non-empty exercise name.
-- Number of sets.
-- Number of repetitions per set.
-- Weight in kilograms.
-
-Exercise IDs must be unique within their respective session exercise
-collection. Duplicate exercise IDs invalidate the affected stored records.
-
-Sets must be an integer from 1 to 100.
-Repetitions must be an integer from 1 to 1000.
-Weight must be between 0 and 500 kg and support at most two decimal places.
-Weight 0 means a bodyweight exercise.
-Duplicate exercise names are allowed.
-
-Deleting a strength training session requires confirmation and removes the
-session and all nested exercises. Undo is out of scope.
-All exercise and session changes must persist in localStorage.
-
-### 5.4 Performance Analytics
-
-The application calculates and displays:
+The application provides business logic for:
 
 - Total running distance.
-- Average running pace.
 - Weekly running distance.
-- Number of training sessions per week.
-- All-time strength training volume.
+- Individual running session pace.
+- Overall distance-weighted average running pace.
 
-Charts are used to visualize training progress.
+These calculations are implemented independently of the user interface.
 
-### 5.5 Personal Records
 
-Users can register, view, edit and delete personal records.
-
-Records can include running distances and strength performance.
 
 ## 6. Business Rules
 
 Business logic must be separated from presentation code and implemented in dedicated JavaScript modules.
-
 
 ### Rule 1: Running Pace
 
@@ -158,13 +101,13 @@ Average running pace is calculated by dividing the running duration in seconds b
 
 Formula:
 
-paceInSeconds = (durationInMinutes * 60) / distanceInKm
+`paceInSeconds = (durationInMinutes * 60) / distanceInKm`
 
 The result is rounded to the nearest whole second.
 
 The displayed pace uses the format:
 
-MM:SS min/km
+`MM:SS min/km`
 
 Example:
 
@@ -176,83 +119,45 @@ A running session with a distance or duration equal to zero, negative values or 
 
 The calculation must be implemented in a dedicated business logic module, separate from presentation code.
 
-
 ### Rule 2: Weekly Running Distance
 
 The application calculates the total running distance for a calendar week.
 
 Formula:
 
-weeklyDistance = sum of all running distances within that week
+`weeklyDistance = sum of all running distances within that week`
 
 The week starts on Monday and ends on Sunday.
 
-### Rule 3: Training Frequency
 
-The application counts the number of registered training sessions within a calendar week.
+### Rule 4: Overall Average Running Pace
 
-Both running and strength training sessions are included.
+Overall average running pace is calculated using all selected valid running sessions.
 
-### Rule 4: Strength Training Volume
+Formula:
 
-For an exercise, volume is calculated using:
+`overallAveragePace = totalDurationInSeconds / totalDistanceInKm`
 
-`exerciseVolume = sets × repetitions × weight`
+This is a distance-weighted average, not the arithmetic mean of individual session paces.
 
-For a session, volume is the sum of all exercise volumes:
+Individual session paces must not be rounded before aggregation.
 
-`sessionVolume = sum(exerciseVolume for all weighted exercises in the session)`
+The application first adds the total duration and total distance, then calculates and rounds the final average pace.
 
-The dashboard strength volume is the all-time sum of session volume across all
-valid strength training sessions.
+If there are no valid running sessions, no average pace is displayed.
 
-Weight 0 means a bodyweight exercise, and bodyweight exercises are excluded
-from exercise, session and dashboard volume calculations.
-Volume is expressed in kilograms and displayed to exactly two decimal places.
+The calculation must use the same integer-based arithmetic and rounding rules defined in the running pace requirements.
 
 ## 7. Data Management
 
-The application uses localStorage to store training data.
+The application uses localStorage to store running training data.
 
 Requirements:
 
 - Data must remain available after refreshing the browser.
-- Users must be able to create, read, update and delete records.
-- Example data must be available on the first visit.
+- Users must be able to create, read, update and delete running sessions.
+- Example running data must be available on the first visit.
 - Invalid or corrupted stored data must not crash the application.
-
-
-### Stored Strength Training Values
-
-Strength training sessions and nested exercises must be validated completely
-before they are used in CRUD views or calculations.
-
-A valid strength session must contain:
-
-- A unique, non-empty string session ID.
-- A valid ISO 8601 calendar date that is not in the future.
-- An array containing at least one valid exercise.
-
-A valid exercise must contain:
-
-- A unique, non-empty string exercise ID.
-- A non-empty exercise name.
-- An integer set count from 1 to 100.
-- An integer repetition count from 1 to 1000.
-- A finite numeric weight from 0 to 500 kg with at most two decimal places.
-
-Malformed localStorage JSON must not crash the application. When the stored
-strength data contains partially corrupt sessions, validate the entire session
-and every nested exercise. If any exercise is invalid, discard the entire
-session; do not retain only part of that invalid session. Other valid sessions
-must remain intact.
-
-An exercise-less session is invalid and must not enter calculations.
-Duplicate session IDs invalidate the affected stored session records.
-Duplicate exercise IDs invalidate the affected stored session records.
-Invalid records must never enter exercise, session, dashboard or weekly
-calculations.
-
 
 ### Running Input Validation
 
@@ -264,31 +169,6 @@ calculations.
 - Future dates are rejected.
 - Invalid values must produce a field-specific error message.
 - Invalid submissions must not be saved to localStorage.
-
-
-### Strength Input Validation
-
-- Exercise name is required and cannot be empty after trimming whitespace.
-- Sets must be a finite integer from 1 to 100.
-- Repetitions must be a finite integer from 1 to 1000.
-- Weight input is received as a string.
-- Trim leading and trailing whitespace before validating weight.
-- Accept only standard decimal notation with a dot.
-- Reject exponent notation, commas, signs, NaN and Infinity.
-- Reject leading decimal points and trailing decimal points.
-- Weight must be in the range 0.00 to 500.00 kg.
-- Weight supports at most two decimal places.
-- Weight 0 is bodyweight and is excluded from volume.
-- Duplicate exercise names are allowed.
-- Session IDs and exercise IDs must be non-empty strings.
-- Session IDs must be unique within the strength session collection.
-- Exercise IDs must be unique within their respective session exercise collection.
-- Duplicate IDs invalidate the affected stored records.
-- A strength session must contain at least one exercise.
-- Strength session dates must be valid ISO 8601 calendar dates and cannot be future dates.
-- Invalid values must produce field-specific error messages.
-- Invalid submissions must not be saved to localStorage.
-
 
 ### Accepted Numeric Input Format
 
@@ -310,36 +190,22 @@ Examples:
 - "10,5" is invalid.
 
 Leading and trailing whitespace is removed before validation.
+
 Internal whitespace is rejected.
 
 Decimal precision is checked on the trimmed original input string.
 
 ### Stored Running Values
 
-Running distance and duration are stored as validated decimal strings.
+Running sessions are persisted in browser localStorage through the running repository.
 
-Stored values are revalidated before being used in calculations.
+Validated distance and duration values are converted into scaled BigInt values for internal calculations.
 
-Invalid stored running records are excluded from analytics and must not crash the application.
+The storage module supports JSON serialization and restoration of BigInt values.
 
-Before a stored running session is used by any pace, aggregate, or dashboard
-calculation, the complete session must be validated:
+Missing data and malformed JSON are handled through fallback values in the storage module.
 
-- The session must be an object rather than `null`, an array, or a primitive.
-- Required fields must exist and have the required types.
-- Distance and duration must use accepted decimal strings and pass the same
-  precision and range rules as form input.
-- Date must be a valid, non-future ISO 8601 calendar date.
-- Invalid entries must be excluded before their values are converted or
-  summed.
-
-Malformed localStorage JSON must not throw or reach calculation functions.
-An empty, `null`, array, or primitive root value must produce no running
-sessions. Partially corrupt session arrays may be reduced to valid entries,
-but every retained entry must pass the complete validation above.
-
-
-
+Incoming running sessions are validated before they are added or updated.
 
 ### Running Edge Cases
 
@@ -361,74 +227,67 @@ but every retained entry must pass the complete validation above.
 - HTML5 for page structure.
 - CSS3 for styling and responsive layouts.
 - Vanilla JavaScript for application functionality.
-- Chart.js for performance visualizations.
+- Vite as development and build tool.
 - localStorage for persistent browser storage.
 - Node.js for running automated tests.
+- Vitest for automated testing.
 - Git and GitHub for version control.
-
-The application must work in at least two browsers and on a real mobile device.
 
 ## 11. Testing Requirements
 
-Every business rule must have automated tests.
+Automated tests must cover the implemented business logic and data operations.
 
-Tests must cover:
+Tests cover:
 
-- Normal input.
-- Boundary values.
-- Invalid input.
-- Edge cases.
+- Running input validation.
+- Distance and duration boundary values.
+- Individual running pace calculations.
+- Pace formatting and rounding.
+- Overall average running pace calculations.
+- Weekly running distance calculations.
+- Dashboard statistics.
+- Running session CRUD operations.
+- Data persistence.
+- Seed data initialization.
 
 Tests must be executable using a single documented command.
 
-
-### Strength Test Requirements
+### Running Test Requirements
 
 Tests must independently verify:
 
-- Strength session validation, including unique session ID, ISO date and at
-  least one exercise.
-- Exercise validation for name, sets, repetitions and weight.
-- Sets boundaries: 1 and 100 are valid; 0, 101 and non-integer values are invalid.
-- Repetition boundaries: 1 and 1000 are valid; 0, 1001 and non-integer values
-  are invalid.
-- Weight boundaries: 0 and 500 are valid; negative values and values above 500
-  are invalid.
-- Weight precision: zero and two decimal places are valid; more than two
-  decimal places are invalid.
-- Exercise, session and all-time dashboard volume calculations.
-- Bodyweight exclusion for weight 0.
-- Duplicate exercise names.
-- Strength session and exercise CRUD behavior.
-- Session deletion confirmation and removal of nested exercises.
-- Persistence after refresh and invalid submissions not saved.
-- Malformed JSON, invalid session structures, invalid nested exercises and
-  partially corrupt stored data.
-- Preservation of valid stored records during partial-corruption recovery.
-- Invalid or duplicate session IDs and invalid or duplicate exercise IDs.
-- Discarding the entire session when any nested exercise is invalid while
-  preserving other valid sessions.
-- Rejection of future strength session dates.
-- Dashboard recent activities, newest-first sorting and weekly training
-  frequency across running and strength sessions.
+- Distance validation.
+- Duration validation.
+- Individual session pace calculation.
+- Pace formatting.
+- Overall average pace calculation.
+
+Each business logic function must be testable independently from the user interface.
 
 ## 12. Out of Scope
 
-The following features are not included in the initial version:
+The following features are outside the current project scope:
 
+- Strength training management.
+- Gym workout tracking.
+- Personal records management.
+- Interactive performance charts.
 - User authentication.
 - Cloud synchronization.
 - Social networking.
 - Live GPS tracking.
 - External fitness device integration.
 - Online payments.
-- Backend services or external APIs.
+- Backend services and external APIs.
+
 
 ## 13. Project Highlight
 
-AthleteHub combines training management with performance analytics.
+AthleteHub is a running performance and training management platform.
 
-Its main strength is transforming user-entered running and strength training data into meaningful performance statistics through an interactive dashboard.
+Its main strength is transforming user-entered running data into meaningful performance statistics through an interactive dashboard.
+
+The application combines running session management, precise pace calculations and performance analytics in one browser-based platform.
 
 
 
