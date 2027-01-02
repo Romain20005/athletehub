@@ -1,6 +1,8 @@
-
 import './style.css'
+
 import { initializeSeedData } from './data/seed-data.js'
+import { getAllRunningSessions } from './data/running-repository.js'
+import { calculateDashboardStatistics } from './domain/analytics/dashboard-statistics.js'
 
 // Initialize demo data on the first application launch.
 const now = new Date()
@@ -70,13 +72,13 @@ app.innerHTML = `
       <section class="stats-grid">
         <article class="stat-card">
           <span class="stat-label">Running sessions</span>
-          <strong>0</strong>
+         <strong id="running-session-count">0</strong>
           <span class="stat-description">Total sessions</span>
         </article>
 
         <article class="stat-card">
           <span class="stat-label">Distance</span>
-          <strong>0.00 <small>km</small></strong>
+         <strong id="running-total-distance">0.00 <small>km</small></strong>
           <span class="stat-description">Total distance</span>
         </article>
 
@@ -114,11 +116,11 @@ app.innerHTML = `
               <h2>Recent activities</h2>
             </div>
           </div>
-          <div class="empty-state">
-            <span class="empty-icon">✦</span>
-            <p>No activities yet.</p>
-            <span>Your training sessions will appear here.</span>
-          </div>
+          <div id="recent-activities" class="empty-state">
+  <span class="empty-icon">✦</span>
+  <p>No activities yet.</p>
+  <span>Your training sessions will appear here.</span>
+</div>
         </article>
       </section>
     </main>
@@ -137,3 +139,69 @@ navigationLinks.forEach((link) => {
     link.classList.add('active')
   })
 })
+
+function formatDistance(distanceHundredths) {
+  return (Number(distanceHundredths) / 100).toFixed(2);
+}
+
+function formatDuration(durationTenths) {
+  return (Number(durationTenths) / 10).toFixed(1);
+}
+
+function renderDashboard() {
+  const sessions = getAllRunningSessions();
+
+  const statistics = calculateDashboardStatistics(sessions);
+
+  // Update running statistics.
+  document.querySelector('#running-session-count').textContent =
+    statistics.runningSessionCount;
+
+  document.querySelector('#running-total-distance').innerHTML =
+    `${formatDistance(statistics.totalDistanceHundredths)} <small>km</small>`;
+
+  // Render recent running activities.
+  const recentActivities = document.querySelector('#recent-activities');
+
+  recentActivities.replaceChildren();
+
+  if (statistics.recentSessions.length === 0) {
+    recentActivities.classList.add('empty-state');
+
+    const message = document.createElement('p');
+    message.textContent = 'No activities yet.';
+
+    const description = document.createElement('span');
+    description.textContent = 'Your training sessions will appear here.';
+
+    recentActivities.append(message, description);
+    return;
+  }
+
+  recentActivities.classList.remove('empty-state');
+
+  statistics.recentSessions.forEach((session) => {
+    const activity = document.createElement('div');
+    activity.classList.add('recent-activity');
+
+    const details = document.createElement('div');
+
+    const date = document.createElement('strong');
+    date.textContent = session.date;
+
+    const distance = document.createElement('p');
+    distance.textContent =
+      `${formatDistance(session.distanceHundredths)} km`;
+
+    const duration = document.createElement('span');
+    duration.textContent =
+      `${formatDuration(session.durationTenths)} minutes`;
+
+    details.append(date, distance, duration);
+    activity.append(details);
+
+    recentActivities.append(activity);
+  });
+}
+
+renderDashboard();
